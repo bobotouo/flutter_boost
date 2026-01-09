@@ -31,10 +31,10 @@ class FlutterBoostApp extends StatefulWidget {
 
     ///interceptors is to intercept push operation now
     List<BoostInterceptor>? interceptors,
-  })  : appBuilder = appBuilder ?? _defaultAppBuilder,
-        interceptors = interceptors ?? <BoostInterceptor>[],
-        initialRoute = initialRoute ?? '/',
-        super(key: key) {
+  }) : appBuilder = appBuilder ?? _defaultAppBuilder,
+       interceptors = interceptors ?? <BoostInterceptor>[],
+       initialRoute = initialRoute ?? '/',
+       super(key: key) {
     BoostNavigator.instance.routeFactory = routeFactory;
   }
 
@@ -87,15 +87,17 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
   @override
   void initState() {
     assert(
-        BoostFlutterBinding.instance != null,
-        'BoostFlutterBinding is not initialized，'
-        'please refer to "class CustomFlutterBinding" in example project');
+      BoostFlutterBinding.instance != null,
+      'BoostFlutterBinding is not initialized，'
+      'please refer to "class CustomFlutterBinding" in example project',
+    );
     _nativeRouterApi = NativeRouterApi();
     _boostFlutterRouterApi = BoostFlutterRouterApi(this);
 
     /// create the container matching the initial route
-    final BoostContainer initialContainer =
-        _createContainer(PageInfo(pageName: widget.initialRoute));
+    final BoostContainer initialContainer = _createContainer(
+      PageInfo(pageName: widget.initialRoute),
+    );
     _containers.add(initialContainer);
     super.initState();
 
@@ -120,24 +122,37 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
   ///if container num >= 1,the state == [AppLifecycleState.resumed]
   ///else state == [AppLifecycleState.paused]
   void _addAppLifecycleStateEventListener() {
-    _lifecycleStateListenerRemover = BoostChannel.instance
-        .addEventListener(_appLifecycleChangedKey, (key, arguments) {
-      // we just deal two situation,resume and pause
-      // and 1 is resumed
-      // and 4 is paused
-      // See https://github.com/flutter/engine/pull/42418 for more details.
+    _lifecycleStateListenerRemover = BoostChannel.instance.addEventListener(
+      _appLifecycleChangedKey,
+      (key, arguments) {
+        // we just deal two situation,resume and pause
+        // and 1 is resumed
+        // and 4 is paused
+        // See https://github.com/flutter/engine/pull/42418 for more details.
 
-      final int? index = arguments["lifecycleState"];
+        final int? index = arguments["lifecycleState"];
 
-      if (index == AppLifecycleState.resumed.index) {
-        BoostFlutterBinding.instance!
-            .changeAppLifecycleState(AppLifecycleState.resumed);
-      } else if (index == AppLifecycleState.paused.index) {
-        BoostFlutterBinding.instance!
-            .changeAppLifecycleState(AppLifecycleState.paused);
-      }
-      return Future<dynamic>.value();
-    });
+        // if (index == AppLifecycleState.resumed.index) {
+        //   BoostFlutterBinding.instance!
+        //       .changeAppLifecycleState(AppLifecycleState.resumed);
+        // } else if (index == AppLifecycleState.paused.index) {
+        //   BoostFlutterBinding.instance!
+        //       .changeAppLifecycleState(AppLifecycleState.paused);
+        // }
+
+        if (index == 0) {
+          BoostFlutterBinding.instance!.changeAppLifecycleState(
+            AppLifecycleState.resumed,
+          );
+        } else if (index == 2) {
+          BoostFlutterBinding.instance!.changeAppLifecycleState(
+            AppLifecycleState.paused,
+          );
+        }
+
+        return Future<dynamic>.value();
+      },
+    );
   }
 
   @override
@@ -148,7 +163,8 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
   @override
   Widget build(BuildContext context) {
-    return widget.appBuilder(WillPopScope(
+    return widget.appBuilder(
+      WillPopScope(
         onWillPop: () async {
           final canPop = topContainer!.navigator!.canPop();
           if (canPop) {
@@ -158,13 +174,16 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
           return false;
         },
         child: Listener(
-            onPointerDown: _handlePointerDown,
-            onPointerUp: _handlePointerUpOrCancel,
-            onPointerCancel: _handlePointerUpOrCancel,
-            child: Overlay(
-              key: overlayKey,
-              initialEntries: const <OverlayEntry>[],
-            ))));
+          onPointerDown: _handlePointerDown,
+          onPointerUp: _handlePointerUpOrCancel,
+          onPointerCancel: _handlePointerUpOrCancel,
+          child: Overlay(
+            key: overlayKey,
+            initialEntries: const <OverlayEntry>[],
+          ),
+        ),
+      ),
+    );
   }
 
   void _handlePointerDown(PointerDownEvent event) {
@@ -186,7 +205,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
   BoostContainer _createContainer(PageInfo pageInfo) {
     pageInfo.uniqueId ??= _createUniqueId(pageInfo.pageName);
     return BoostContainer(
-        key: ValueKey<String?>(pageInfo.uniqueId), pageInfo: pageInfo);
+      key: ValueKey<String?>(pageInfo.uniqueId),
+      pageInfo: pageInfo,
+    );
   }
 
   Future<void> _saveStackForHotRestart() async {
@@ -199,11 +220,14 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
       var flutterContainer = FlutterContainer();
       flutterContainer.pages = <FlutterPage?>[];
       for (var page in container.pages) {
-        flutterContainer.pages!.add(FlutterPage(
+        flutterContainer.pages!.add(
+          FlutterPage(
             withContainer: page.pageInfo.withContainer,
             pageName: page.pageInfo.pageName,
             uniqueId: page.pageInfo.uniqueId,
-            arguments: page.pageInfo.arguments));
+            arguments: page.pageInfo.arguments,
+          ),
+        );
       }
       stack.containers![uniqueId] = flutterContainer;
     }
@@ -231,10 +255,16 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
               }
 
               withContainer
-                  ? pushContainer(page.pageName,
-                      uniqueId: page.uniqueId, arguments: args)
-                  : pushPage(page.pageName,
-                      uniqueId: page.uniqueId, arguments: args);
+                  ? pushContainer(
+                      page.pageName,
+                      uniqueId: page.uniqueId,
+                      arguments: args,
+                    )
+                  : pushPage(
+                      page.pageName,
+                      uniqueId: page.uniqueId,
+                      arguments: args,
+                    );
               withContainer = false;
             }
           }
@@ -245,16 +275,21 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
   }
 
   Future<T> pushWithInterceptor<T extends Object?>(
-      String? name, bool isFromHost, bool isFlutterPage,
-      {Map<String, dynamic>? arguments,
-      String? uniqueId,
-      bool? withContainer,
-      bool opaque = true}) {
+    String? name,
+    bool isFromHost,
+    bool isFlutterPage, {
+    Map<String, dynamic>? arguments,
+    String? uniqueId,
+    bool? withContainer,
+    bool opaque = true,
+  }) {
     Logger.log('pushWithInterceptor, uniqueId=$uniqueId, name=$name');
-    var pushOption = BoostInterceptorOption(name,
-        uniqueId: uniqueId,
-        isFromHost: isFromHost,
-        arguments: arguments ?? <String, dynamic>{});
+    var pushOption = BoostInterceptorOption(
+      name,
+      uniqueId: uniqueId,
+      isFromHost: isFromHost,
+      arguments: arguments ?? <String, dynamic>{},
+    );
     InterceptorState<BoostInterceptorOption>? state =
         InterceptorState<BoostInterceptorOption>(pushOption);
     for (var interceptor in interceptors) {
@@ -263,8 +298,10 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
       // user resolve or do nothing
       if (pushHandler.state?.type != InterceptorResultType.next) {
-        Logger.log('The page was intercepted by user. name:$name, '
-            'isFromHost=$isFromHost, isFlutterPage=$isFlutterPage');
+        Logger.log(
+          'The page was intercepted by user. name:$name, '
+          'isFromHost=$isFromHost, isFlutterPage=$isFlutterPage',
+        );
         return Future<T>.value(state.data as T);
       }
       state = pushHandler.state as InterceptorState<BoostInterceptorOption>?;
@@ -273,17 +310,21 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     if (state?.type == InterceptorResultType.next) {
       pushOption = state!.data;
       if (isFromHost) {
-        pushContainer(name,
-            uniqueId: pushOption.uniqueId,
-            isFromHost: isFromHost,
-            arguments: pushOption.arguments);
+        pushContainer(
+          name,
+          uniqueId: pushOption.uniqueId,
+          isFromHost: isFromHost,
+          arguments: pushOption.arguments,
+        );
       } else {
         if (isFlutterPage) {
-          return pushWithResult(pushOption.name,
-              uniqueId: pushOption.uniqueId,
-              arguments: pushOption.arguments,
-              withContainer: withContainer!,
-              opaque: opaque);
+          return pushWithResult(
+            pushOption.name,
+            uniqueId: pushOption.uniqueId,
+            arguments: pushOption.arguments,
+            withContainer: withContainer!,
+            opaque: opaque,
+          );
         } else {
           final params = CommonParams()
             ..pageName = pushOption.name
@@ -297,11 +338,13 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     return Future<T>.value();
   }
 
-  Future<T> pushWithResult<T extends Object?>(String? pageName,
-      {String? uniqueId,
-      Map<String, dynamic>? arguments,
-      required bool withContainer,
-      bool opaque = true}) {
+  Future<T> pushWithResult<T extends Object?>(
+    String? pageName, {
+    String? uniqueId,
+    Map<String, dynamic>? arguments,
+    required bool withContainer,
+    bool opaque = true,
+  }) {
     uniqueId ??= _createUniqueId(pageName);
     if (withContainer) {
       final completer = Completer<T>();
@@ -318,25 +361,33 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     }
   }
 
-  Future<T> pushPage<T extends Object?>(String? pageName,
-      {String? uniqueId, Map<String, dynamic>? arguments}) {
-    Logger.log('pushPage, uniqueId=$uniqueId, name=$pageName,'
-        ' arguments:$arguments, $topContainer');
+  Future<T> pushPage<T extends Object?>(
+    String? pageName, {
+    String? uniqueId,
+    Map<String, dynamic>? arguments,
+  }) {
+    Logger.log(
+      'pushPage, uniqueId=$uniqueId, name=$pageName,'
+      ' arguments:$arguments, $topContainer',
+    );
     final pageInfo = PageInfo(
-        pageName: pageName,
-        uniqueId: uniqueId ?? _createUniqueId(pageName),
-        arguments: arguments,
-        withContainer: false);
+      pageName: pageName,
+      uniqueId: uniqueId ?? _createUniqueId(pageName),
+      arguments: arguments,
+      withContainer: false,
+    );
     assert(topContainer != null);
     var result = topContainer!.addPage(BoostPage.create(pageInfo));
     _pushFinish(pageName, uniqueId: uniqueId, arguments: arguments);
     return result!.then((value) => value as T);
   }
 
-  void pushContainer(String? pageName,
-      {String? uniqueId,
-      bool isFromHost = false,
-      Map<String, dynamic>? arguments}) {
+  void pushContainer(
+    String? pageName, {
+    String? uniqueId,
+    bool isFromHost = false,
+    Map<String, dynamic>? arguments,
+  }) {
     _cancelActivePointers();
     final existed = _findContainerByUniqueId(uniqueId);
     if (existed != null) {
@@ -349,34 +400,47 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
       }
     } else {
       final pageInfo = PageInfo(
-          pageName: pageName,
-          uniqueId: uniqueId ?? _createUniqueId(pageName),
-          arguments: arguments,
-          withContainer: true);
+        pageName: pageName,
+        uniqueId: uniqueId ?? _createUniqueId(pageName),
+        arguments: arguments,
+        withContainer: true,
+      );
       final container = _createContainer(pageInfo);
       final previousContainer = topContainer;
       _containers.add(container);
-      BoostLifecycleBinding.instance
-          .containerDidPush(container, previousContainer);
+      BoostLifecycleBinding.instance.containerDidPush(
+        container,
+        previousContainer,
+      );
 
       // Add a new overlay entry with this container
       refreshOnPush(container);
     }
 
-    _pushFinish(pageName,
-        uniqueId: uniqueId, isFromHost: isFromHost, arguments: arguments);
-    Logger.log('pushContainer, uniqueId=$uniqueId, existed=$existed,'
-        ' arguments:$arguments, $_containers');
+    _pushFinish(
+      pageName,
+      uniqueId: uniqueId,
+      isFromHost: isFromHost,
+      arguments: arguments,
+    );
+    Logger.log(
+      'pushContainer, uniqueId=$uniqueId, existed=$existed,'
+      ' arguments:$arguments, $_containers',
+    );
   }
 
-  void _pushFinish(String? pageName,
-      {String? uniqueId,
-      bool isFromHost = false,
-      Map<String, dynamic>? arguments}) {
-    var pushOption = BoostInterceptorOption(pageName,
-        uniqueId: uniqueId,
-        isFromHost: isFromHost,
-        arguments: arguments ?? <String, dynamic>{});
+  void _pushFinish(
+    String? pageName, {
+    String? uniqueId,
+    bool isFromHost = false,
+    Map<String, dynamic>? arguments,
+  }) {
+    var pushOption = BoostInterceptorOption(
+      pageName,
+      uniqueId: uniqueId,
+      isFromHost: isFromHost,
+      arguments: arguments ?? <String, dynamic>{},
+    );
     InterceptorState<BoostInterceptorOption>? state =
         InterceptorState<BoostInterceptorOption>(pushOption);
     for (var interceptor in interceptors) {
@@ -394,8 +458,10 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     return await pop(result: result);
   }
 
-  Future<bool> removeWithResult(
-      [String? uniqueId, Map<String, dynamic>? result]) async {
+  Future<bool> removeWithResult([
+    String? uniqueId,
+    Map<String, dynamic>? result,
+  ]) async {
     return await pop(uniqueId: uniqueId, result: result);
   }
 
@@ -441,9 +507,11 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
       /// _containers item index would change when call 'nativeRouterApi.popRoute' method with sync.
       /// clone _containers keep original item index.
       List<BoostContainer> containersTemp = [..._containers];
-      for (int index = containersTemp.length - 1;
-          index > popUntilIndex;
-          index--) {
+      for (
+        int index = containersTemp.length - 1;
+        index > popUntilIndex;
+        index--
+      ) {
         BoostContainer container = containersTemp[index];
         final params = CommonParams()
           ..pageName = container.pageInfo.pageName
@@ -454,9 +522,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
       if (targetContainer.topPage != targetPage) {
         Future<void>.delayed(
-            const Duration(milliseconds: 50),
-            () => targetContainer?.navigator
-                ?.popUntil(_withPage(targetPage!)));
+          const Duration(milliseconds: 50),
+          () => targetContainer?.navigator?.popUntil(_withPage(targetPage!)),
+        );
       }
     } else {
       topContainer?.navigator?.popUntil(_withPage(targetPage!));
@@ -465,13 +533,15 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
   RoutePredicate _withPage(BoostPage targetPage) {
     return (Route<dynamic> route) {
-      return !route.willHandlePopInternally
-          && route == targetPage.route;
+      return !route.willHandlePopInternally && route == targetPage.route;
     };
   }
 
-  Future<bool> pop(
-      {String? uniqueId, Object? result, bool onBackPressed = false}) async {
+  Future<bool> pop({
+    String? uniqueId,
+    Object? result,
+    bool onBackPressed = false,
+  }) async {
     if (topContainer == null) return false;
     BoostContainer? container;
     if (uniqueId != null) {
@@ -481,8 +551,10 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
         return false;
       }
       if (container != topContainer) {
-        _completePendingResultIfNeeded(container.pageInfo.uniqueId,
-            result: result);
+        _completePendingResultIfNeeded(
+          container.pageInfo.uniqueId,
+          result: result,
+        );
         await _removeContainer(container);
         return true;
       }
@@ -527,8 +599,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
         }
       }
     } else {
-      final page = container.pages
-          .singleWhereOrNull((entry) => entry.pageInfo.uniqueId == uniqueId);
+      final page = container.pages.singleWhereOrNull(
+        (entry) => entry.pageInfo.uniqueId == uniqueId,
+      );
       container.removePage(page);
     }
 
@@ -538,7 +611,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
   }
 
   Future<bool> _performBackPressed(
-      BoostContainer container, Object? result) async {
+    BoostContainer container,
+    Object? result,
+  ) async {
     if (container.backPressedHandler != null) {
       container.backPressedHandler!.call();
       return true;
@@ -579,15 +654,18 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     //
     //If we can't find any container or page matching this id,we return null
 
-    var result = _containers
-        .singleWhereOrNull((element) => element.pageInfo.uniqueId == uniqueId);
+    var result = _containers.singleWhereOrNull(
+      (element) => element.pageInfo.uniqueId == uniqueId,
+    );
 
     if (result != null) {
       return result;
     }
 
-    return _containers.singleWhereOrNull((element) =>
-        element.pages.any((element) => element.pageInfo.uniqueId == uniqueId));
+    return _containers.singleWhereOrNull(
+      (element) =>
+          element.pages.any((element) => element.pageInfo.uniqueId == uniqueId),
+    );
   }
 
   void remove(String? uniqueId) {
@@ -604,8 +682,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
       refreshOnRemove(container);
     } else {
       for (var container in _containers) {
-        final page = container.pages
-            .singleWhereOrNull((entry) => entry.pageInfo.uniqueId == uniqueId);
+        final page = container.pages.singleWhereOrNull(
+          (entry) => entry.pageInfo.uniqueId == uniqueId,
+        );
         container.removePage(page);
       }
     }
@@ -631,8 +710,10 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
     Logger.log('onNativeResult, key:$key, result:${params.arguments}');
   }
 
-  void _completePendingResultIfNeeded<T extends Object?>(String? uniqueId,
-      {T? result}) {
+  void _completePendingResultIfNeeded<T extends Object?>(
+    String? uniqueId, {
+    T? result,
+  }) {
     if (uniqueId != null && _pendingResult.containsKey(uniqueId)) {
       _pendingResult[uniqueId]!.complete(result ?? {});
       _pendingResult.remove(uniqueId);
@@ -708,7 +789,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
   void refreshOnPush(BoostContainer container) {
     ContainerOverlay.instance.refreshSpecificOverlayEntries(
-        container, BoostSpecificEntryRefreshMode.add);
+      container,
+      BoostSpecificEntryRefreshMode.add,
+    );
     assert(() {
       _saveStackForHotRestart();
       return true;
@@ -717,7 +800,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
   void refreshOnRemove(BoostContainer container) {
     ContainerOverlay.instance.refreshSpecificOverlayEntries(
-        container, BoostSpecificEntryRefreshMode.remove);
+      container,
+      BoostSpecificEntryRefreshMode.remove,
+    );
     assert(() {
       _saveStackForHotRestart();
       return true;
@@ -726,7 +811,9 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 
   void refreshOnMoveToTop(BoostContainer container) {
     ContainerOverlay.instance.refreshSpecificOverlayEntries(
-        container, BoostSpecificEntryRefreshMode.moveToTop);
+      container,
+      BoostSpecificEntryRefreshMode.moveToTop,
+    );
     assert(() {
       _saveStackForHotRestart();
       return true;
@@ -737,12 +824,14 @@ class FlutterBoostAppState extends State<FlutterBoostApp> {
 // ignore: must_be_immutable
 class BoostPage<T> extends Page<T> {
   BoostPage._({LocalKey? key, required this.pageInfo})
-      : super(
-            key: key, name: pageInfo.pageName, arguments: pageInfo.arguments) {
-    _route = BoostNavigator.instance.routeFactory(this, pageInfo.uniqueId)
-        as Route<T>?;
-    assert(_route != null,
-        "Oops! Route name is not registered: '${pageInfo.pageName}'.");
+    : super(key: key, name: pageInfo.pageName, arguments: pageInfo.arguments) {
+    _route =
+        BoostNavigator.instance.routeFactory(this, pageInfo.uniqueId)
+            as Route<T>?;
+    assert(
+      _route != null,
+      "Oops! Route name is not registered: '${pageInfo.pageName}'.",
+    );
   }
   final PageInfo pageInfo;
 
@@ -765,7 +854,8 @@ class BoostPage<T> extends Page<T> {
   }
 
   @override
-  String toString() => '${objectRuntimeType(this, 'BoostPage')}(name:$name,'
+  String toString() =>
+      '${objectRuntimeType(this, 'BoostPage')}(name:$name,'
       ' uniqueId:${pageInfo.uniqueId}, arguments:$arguments)';
 
   @override
@@ -839,7 +929,9 @@ class BoostNavigatorObserver extends NavigatorObserver {
 
   @override
   void didStartUserGesture(
-      Route<dynamic> route, Route<dynamic>? previousRoute) {
+    Route<dynamic> route,
+    Route<dynamic>? previousRoute,
+  ) {
     final navigatorObserverList =
         BoostLifecycleBinding.instance.navigatorObserverList;
     if (navigatorObserverList.isNotEmpty) {

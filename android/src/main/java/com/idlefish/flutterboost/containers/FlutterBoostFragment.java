@@ -37,6 +37,10 @@ import io.flutter.embedding.android.TransparencyMode;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.platform.PlatformPlugin;
 
+import io.flutter.plugin.view.SensitiveContentPlugin;
+import androidx.annotation.Nullable;
+import androidx.annotation.NonNull;
+
 public class FlutterBoostFragment extends FlutterFragment implements FlutterViewContainer {
     private static final String TAG = "FlutterBoost_java";
     private final String who = UUID.randomUUID().toString();
@@ -254,6 +258,14 @@ public class FlutterBoostFragment extends FlutterFragment implements FlutterView
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (isDebugLoggingEnabled()) Log.d(TAG, "#onSaveInstanceState: " + this);
+    }
+
+    // 在新版本 Flutter 中，如果不重写此方法，默认实现会尝试实例化 SensitiveContentPlugin 导致崩溃
+    @Override
+    @Nullable
+    public SensitiveContentPlugin provideSensitiveContentPlugin(@Nullable Activity activity, @NonNull FlutterEngine flutterEngine) {
+        // 返回 null 表示不使用敏感内容处理功能
+        return null;
     }
 
     @Override
